@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function() {
+        var originalFetch = window.fetch;
+        var currentFetch = originalFetch;
+
+        function defineOn(obj) {
+          try {
+            Object.defineProperty(obj, 'fetch', {
+              configurable: true,
+              enumerable: true,
+              get: function() { return currentFetch; },
+              set: function(val) { currentFetch = val; }
+            });
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        // Try to define on Window.prototype first, as that is where 'fetch' lives in modern browsers.
+        // By adding a setter to Window.prototype, any assignment 'window.fetch = val' will not throw.
+        var prototypeSuccess = defineOn(Window.prototype);
+        var windowSuccess = defineOn(window);
+        
+        if (!prototypeSuccess && !windowSuccess) {
+          try {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: true,
+              writable: true,
+              value: originalFetch
+            });
+          } catch (e) {
+            console.warn("Could not patch window.fetch", e);
+          }
+        }
+      })();
+    </script>
+    <title>My Google AI Studio App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
